@@ -1,4 +1,5 @@
 @import './base.css';
+@import './element-theme.css';
 
 :root {
   --sidebar-bg: #0b2a5b;

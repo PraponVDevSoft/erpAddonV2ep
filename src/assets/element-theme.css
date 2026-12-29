@@ -1,0 +1,22 @@
+/* ผูกสีของ Element Plus กับตัวแปรธีมของเรา: เปลี่ยน data-dataset แล้ว component เปลี่ยนสีตามเอง
+   ต้องโหลดหลัง element-plus/dist/index.css (ดูลำดับ import ใน main.js) */
+:root {
+  --el-font-family: inherit;
+  --el-border-radius-base: 6px;
+
+  --el-color-primary: var(--color-primary);
+  --el-color-primary-dark-2: var(--color-primary-hover);
+  --el-color-primary-light-3: color-mix(in srgb, var(--color-primary) 70%, white);
+  --el-color-primary-light-5: color-mix(in srgb, var(--color-primary) 50%, white);
+  --el-color-primary-light-7: color-mix(in srgb, var(--color-primary) 30%, white);
+  --el-color-primary-light-8: color-mix(in srgb, var(--color-primary) 20%, white);
+  --el-color-primary-light-9: color-mix(in srgb, var(--color-primary) 10%, white);
+
+  --el-text-color-primary: var(--color-heading);
+  --el-text-color-regular: var(--color-text);
+  --el-text-color-secondary: var(--color-text-muted);
+  --el-border-color: var(--color-border-hover);
+  --el-border-color-light: var(--color-border);
+  --el-border-color-lighter: var(--color-border);
+  --el-fill-color-light: var(--color-background-mute);
+}

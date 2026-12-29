@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import SidebarMenuItem from './SidebarMenuItem.vue'
 import LogoWip from './LogoWip.vue'
 import { menu } from '@/menu'
+
+const route = useRoute()
 </script>
 
 <template>
-  <aside class="sidebar">
+  <div class="sidebar">
     <RouterLink to="/" class="brand" aria-label="ERP Add-on หน้าแรก">
       <span class="plate"><LogoWip /></span>
-      <span class="name">ERP Add-on</span>
+      <span>ERP Add-on</span>
     </RouterLink>
-    <nav aria-label="เมนูหลัก">
-      <ul class="menu">
-        <SidebarMenuItem v-for="item in menu" :key="item.label" :item="item" />
-      </ul>
-    </nav>
-  </aside>
+    <el-scrollbar class="nav">
+      <nav aria-label="เมนูหลัก">
+        <!-- router: index ของเมนูคือ path, กลุ่มที่มีหน้าปัจจุบันจะเปิดเอง -->
+        <el-menu router :default-active="route.path" class="menu">
+          <SidebarMenuItem v-for="item in menu" :key="item.label" :item="item" />
+        </el-menu>
+      </nav>
+    </el-scrollbar>
+  </div>
 </template>
 
 <style scoped>
@@ -48,15 +53,41 @@ import { menu } from '@/menu'
   border-radius: 8px;
 }
 
-nav {
+.nav {
   flex: 1;
-  overflow-y: auto;
-  padding: 0.75rem;
+  min-height: 0;
 }
 
 .menu {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--sidebar-text);
+  --el-menu-hover-text-color: var(--sidebar-text-strong);
+  --el-menu-hover-bg-color: var(--sidebar-hover);
+  --el-menu-active-color: var(--sidebar-text-strong);
+  --el-menu-base-level-padding: 12px;
+  --el-menu-level-padding: 16px;
+  padding: 0.75rem;
+  border-right: 0;
+}
+
+/* ชื่อเมนูภาษาไทยยาว: ให้ขึ้นบรรทัดใหม่แทนการถูกตัด */
+.menu :deep(.el-menu-item),
+.menu :deep(.el-sub-menu__title) {
+  height: auto;
+  min-height: 42px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.menu :deep(.el-sub-menu__title) {
+  padding-right: 32px;
+}
+
+.menu :deep(.el-menu-item.is-active) {
+  background-color: var(--sidebar-accent-soft);
+  box-shadow: inset 3px 0 0 var(--sidebar-accent);
 }
 </style>
