@@ -1,0 +1,19 @@
+[Unit]
+Description=ERP Add-on API (Express)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=erpapp
+Group=erpapp
+WorkingDirectory=/opt/erp-addon
+EnvironmentFile=/opt/erp-addon/.env
+# ระบุพาธ Node ให้ตรงกับเครื่อง (ตรวจด้วย `which node`) — /usr/bin/node อาจเป็น Node เก่าจาก apt
+ExecStart=/usr/local/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

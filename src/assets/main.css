@@ -1,0 +1,71 @@
+@import './base.css';
+
+:root {
+  --sidebar-bg: #0b2a5b;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-text: #c7d7f0;
+  --sidebar-text-strong: #ffffff;
+  --sidebar-accent: #4a9eff;
+  --sidebar-accent-soft: rgba(74, 158, 255, 0.22);
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.page {
+  padding: 2rem;
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 1.25rem 1rem;
+  }
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* ---- ธีมตามชุดข้อมูลที่เลือกตอน login ----
+   ชุด 1 = สีเดิม (Navy & Azure) ใช้ค่าใน :root ด้านบน */
+
+/* ชุด 2: ชมพูอ่อน */
+:root[data-dataset='2'] {
+  --color-background: #fff5f8;
+  --color-background-mute: #fde6ee;
+  --color-border: #f5d3df;
+  --color-border-hover: #e9b3c7;
+  --color-primary: #d6457a;
+  --color-primary-hover: #b3335f;
+  --color-primary-soft: #fde4ee;
+
+  --sidebar-bg: #fbdce7;
+  --sidebar-border: rgba(120, 30, 70, 0.14);
+  --sidebar-hover: rgba(214, 69, 122, 0.12);
+  --sidebar-text: #6b2a45;
+  --sidebar-text-strong: #4a1630;
+  --sidebar-accent: #b3335f;
+  --sidebar-accent-soft: rgba(214, 69, 122, 0.2);
+}
+
+/* ชุด Training: เขียวอ่อน */
+:root[data-dataset='training'] {
+  --color-background: #f1faf4;
+  --color-background-mute: #e0f3e7;
+  --color-border: #cfe8d8;
+  --color-border-hover: #a9d4b9;
+  --color-primary: #1f9d5b;
+  --color-primary-hover: #177a46;
+  --color-primary-soft: #dcf4e5;
+
+  --sidebar-bg: #d4efdd;
+  --sidebar-border: rgba(20, 90, 50, 0.16);
+  --sidebar-hover: rgba(31, 157, 91, 0.12);
+  --sidebar-text: #1f5a3a;
+  --sidebar-text-strong: #123b25;
+  --sidebar-accent: #177a46;
+  --sidebar-accent-soft: rgba(31, 157, 91, 0.2);
+}
