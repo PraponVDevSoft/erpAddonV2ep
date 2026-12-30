@@ -38,4 +38,11 @@ app.use((err, _req, res, _next) => {
 const port = Number(process.env.PORT || 3001)
 // HOST=127.0.0.1 บน production ให้ API รับเฉพาะจาก nginx บนเครื่องเดียวกัน (ไม่ตั้ง = รับทุก interface เหมือนเดิม)
 const host = process.env.HOST || undefined
-app.listen(port, host, () => console.log(`API listening on ${host ?? 'all interfaces'}:${port}`))
+app.listen(port, host, (err) => {
+  // Express 5 ส่ง error ตอนเปิด port (เช่น port ถูกใช้อยู่) มาที่ callback นี้ ไม่ throw เอง
+  if (err) {
+    console.error(err.code === 'EADDRINUSE' ? `เปิดไม่ได้: port ${port} ถูกใช้งานอยู่แล้ว` : err)
+    process.exit(1)
+  }
+  console.log(`API listening on ${host ?? 'all interfaces'}:${port}`)
+})

@@ -124,4 +124,11 @@ resource('movement', movement, 'm_movement_id', 'm_movementline_id', 'scancount1
 resource('mo', mo, 'pp_order_id', 'pp_order_bomline_id', 'qtycount')
 
 const port = Number(process.env.PORT || 3001)
-app.listen(port, '127.0.0.1', () => console.log(`Mock API (ข้อมูลจำลอง) on 127.0.0.1:${port}`))
+app.listen(port, '127.0.0.1', (err) => {
+  // Express 5 ส่ง error ตอนเปิด port (เช่น port ถูกใช้อยู่) มาที่ callback นี้ ไม่ throw เอง
+  if (err) {
+    console.error(err.code === 'EADDRINUSE' ? `เปิดไม่ได้: port ${port} ถูกใช้งานอยู่แล้ว` : err)
+    process.exit(1)
+  }
+  console.log(`Mock API (ข้อมูลจำลอง) on 127.0.0.1:${port}`)
+})
