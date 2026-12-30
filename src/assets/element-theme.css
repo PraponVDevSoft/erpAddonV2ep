@@ -2,10 +2,10 @@
    ต้องโหลดหลัง element-plus/dist/index.css (ดูลำดับ import ใน main.js) */
 :root {
   --el-font-family: inherit;
-  /* รูปทรงของทุกฟอร์ม ปรับที่นี่ที่เดียว */
-  --el-border-radius-base: 10px;
-  --el-component-size: 40px;
-  --el-component-size-large: 44px;
+  /* รูปทรง: ปรับค่าที่ base.css */
+  --el-border-radius-base: var(--radius);
+  --el-component-size: var(--field-height);
+  --el-component-size-large: var(--field-height-large);
 
   --el-color-primary: var(--color-primary);
   --el-color-primary-dark-2: var(--color-primary-hover);
@@ -27,8 +27,8 @@
 
 /* การ์ด: ใช้เงาจางแทนเส้นขอบ */
 .el-card {
-  --el-card-border-radius: 16px;
-  --el-card-padding: 24px;
+  --el-card-border-radius: var(--radius-card);
+  --el-card-padding: var(--card-padding);
   border: 0;
 }
 .el-card.is-never-shadow { box-shadow: var(--shadow-card); }
@@ -46,13 +46,13 @@
 .el-textarea__inner:focus {
   box-shadow:
     0 0 0 1px var(--el-color-primary) inset,
-    0 0 0 4px var(--el-color-primary-light-8);
+    0 0 0 var(--focus-ring) var(--el-color-primary-light-8);
 }
 .el-form-item.is-error .el-input__wrapper.is-focus,
 .el-form-item.is-error .el-select__wrapper.is-focused {
   box-shadow:
     0 0 0 1px var(--el-color-danger) inset,
-    0 0 0 4px var(--el-color-danger-light-8);
+    0 0 0 var(--focus-ring) var(--el-color-danger-light-8);
 }
 
 /* ปุ่มเพิ่ม/ลดของช่องตัวเลข: แบ่งครึ่งตามความสูงช่อง */
@@ -68,8 +68,4 @@
 .el-button--large { height: var(--el-component-size-large); }
 
 /* กล่องแจ้งเตือน */
-.el-dialog { --el-dialog-border-radius: 16px; --el-dialog-padding-primary: 24px; }
-
-@media (max-width: 767px) {
-  .el-card { --el-card-padding: 16px; }
-}
+.el-dialog { --el-dialog-border-radius: var(--radius-card); --el-dialog-padding-primary: var(--card-padding); }

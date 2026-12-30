@@ -26,9 +26,20 @@
 
   /* shape */
   --radius: 10px;
+  --radius-card: 16px;
+  --field-height: 40px;
+  --field-height-large: 44px;
+  --card-padding: 24px;
+  --focus-ring: 4px;
   --shadow-sm: 0 1px 2px rgba(15, 35, 66, 0.06);
   --shadow-card: 0 1px 2px rgba(15, 35, 66, 0.08), 0 8px 24px -12px rgba(15, 35, 66, 0.16);
   --shadow-md: 0 8px 24px rgba(15, 35, 66, 0.1);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --card-padding: 16px;
+  }
 }
 
 *,
