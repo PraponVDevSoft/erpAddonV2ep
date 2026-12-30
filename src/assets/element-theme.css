@@ -15,6 +15,14 @@
   --el-color-primary-light-8: color-mix(in srgb, var(--color-primary) 20%, white);
   --el-color-primary-light-9: color-mix(in srgb, var(--color-primary) 10%, white);
 
+  --el-color-success: var(--color-success);
+  --el-color-success-dark-2: color-mix(in srgb, var(--color-success) 80%, black);
+  --el-color-success-light-3: color-mix(in srgb, var(--color-success) 70%, white);
+  --el-color-success-light-5: color-mix(in srgb, var(--color-success) 50%, white);
+  --el-color-success-light-7: color-mix(in srgb, var(--color-success) 30%, white);
+  --el-color-success-light-8: color-mix(in srgb, var(--color-success) 20%, white);
+  --el-color-success-light-9: color-mix(in srgb, var(--color-success) 10%, white);
+
   --el-text-color-primary: var(--color-heading);
   --el-text-color-regular: var(--color-text);
   --el-text-color-placeholder: var(--color-text-muted);

@@ -85,7 +85,7 @@ async function submit() {
   border-top: 4px solid var(--color-primary);
   position: relative;
   top: 8vh;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 .login-logo { width: 180px; margin: 0 auto 4px; }
 h1 { margin: 0 0 12px; font-size: 1.5rem; text-align: center; }
