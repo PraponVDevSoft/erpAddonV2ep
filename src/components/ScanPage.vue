@@ -1,12 +1,17 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, ArrowLeft, ArrowUp, EditPen, Search } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowLeft, ArrowUp, Camera, EditPen, Search } from '@element-plus/icons-vue'
 import PageHeader from './PageHeader.vue'
 import LineTable from './LineTable.vue'
+import ScanResult from './ScanResult.vue'
 import { beepWarning } from '@/scanBeep.js'
-import { fmt, statusText, statusType } from '@/format.js'
+import { statusText, statusType } from '@/format.js'
+import { cameraButton } from '@/settings.js'
 import { COMPACT, PHONE, TOUCH, useMediaQuery } from '@/useMediaQuery.js'
+
+// โหลดเมื่อกดปุ่มกล้องครั้งแรกเท่านั้น คนที่ใช้เครื่องสแกนไม่ต้องโหลด
+const CameraScanner = defineAsyncComponent(() => import('./CameraScanner.vue'))
 
 // โครงกลางของหน้าสแกนทุกหน้า: รายการเอกสาร (ซ้าย) + รายละเอียด/ช่องสแกน/ตาราง (ขวา)
 // จอเล็ก (มือถือ/แท็บเล็ตแนวตั้ง) แสดงทีละส่วน: เลือกเอกสาร -> หน้าสแกน
@@ -96,6 +101,7 @@ async function load(id) {
   hitId.value = null
   lastScan.value = null
   scanError.value = false
+  cameraOpen.value = false
   showHeader.value = false
   if (touch.value) tab.value = 'lines' // จอสัมผัส: เปิดใบใหม่แล้วพร้อมสแกนทันที
   loadingDetail.value = !!id
@@ -132,14 +138,28 @@ const lastScan = ref(null) // { code, qty, carton, count, target }
 const scanError = ref(false)
 const scanErrorText = ref('')
 
+const cameraOpen = ref(false)
+const cameraMode = computed(() => {
+  const field = props.scanFields.find((f) => f.key === activeField.value).label
+  if (!props.carton) return field
+  return `${field} · ${scanMode.value === 'carton' ? `Carton ×${cartonQty.value ?? '-'}` : 'กล่องสินค้า'}`
+})
+function closeCamera() {
+  cameraOpen.value = false
+  focusScan() // กลับไปพร้อมรับเครื่องสแกนทันที
+}
+
+// ระหว่างเปิดกล้องไม่ดึงโฟกัสออกจากหน้าต่างกล้อง
 const focusScan = () =>
-  nextTick(() => (touch.value ? touchInput.value : scanInputs.value[0])?.focus())
+  nextTick(() => !cameraOpen.value && (touch.value ? touchInput.value : scanInputs.value[0])?.focus())
 
 async function toggleKeyboard() {
   keyboard.value = !keyboard.value
   touchInput.value?.blur() // ต้องโฟกัสใหม่ เบราว์เซอร์จึงจะเปิด/ปิดแป้นพิมพ์ตาม inputmode
   await focusScan()
 }
+// ในหน้าต่างกล้อง: หลังปิด popup ยังเห็นว่าครั้งล่าสุดไม่ถูกนับ
+const scanErrorSummary = computed(() => (lastScan.value ? '' : scanErrorText.value))
 const focusOk = () => okButton.value?.ref?.focus()
 
 async function showScanError(text) {
@@ -150,9 +170,14 @@ async function showScanError(text) {
   focusOk()
 }
 
-async function onScan(field) {
+function onScan(field) {
   const code = scanValues[field].trim()
   scanValues[field] = ''
+  return submitCode(field, code)
+}
+
+// ทางเดียวที่บันทึกการสแกน ใช้ร่วมกันทั้งเครื่องสแกน พิมพ์เอง และกล้อง
+async function submitCode(field, code) {
   if (scanError.value) return // ต้องปิด popup เตือนก่อนจึงสแกนต่อได้
   lastScan.value = null
   if (!code || !detail.value) return
@@ -327,21 +352,15 @@ watch(docId, load, { immediate: true })
                 aria-label="พิมพ์รหัสเอง"
                 @click="toggleKeyboard"
               />
+              <el-button
+                v-if="cameraButton"
+                size="large"
+                :icon="Camera"
+                aria-label="สแกนด้วยกล้อง"
+                @click="cameraOpen = true"
+              />
             </form>
-            <p v-if="error" class="result bad" role="alert">{{ error }}</p>
-            <p
-              v-else-if="lastScan"
-              class="result scan-ok"
-              :class="{ bad: lastScan.target != null && lastScan.count > lastScan.target }"
-              role="status"
-            >
-              <span class="result-code">{{ lastScan.code }}</span>
-              <span class="result-count">
-                <strong>{{ fmt(lastScan.count) }}</strong>
-                <template v-if="lastScan.target != null"> / {{ fmt(lastScan.target) }}</template>
-                <small> (+{{ lastScan.qty }})</small>
-              </span>
-            </p>
+            <ScanResult :result="lastScan" :error="error" />
           </div>
 
           <div v-else v-show="tab === 'lines'" class="scan">
@@ -413,6 +432,15 @@ watch(docId, load, { immediate: true })
       </el-card>
     </div>
 
+    <CameraScanner
+      v-if="cameraOpen"
+      :mode="cameraMode"
+      :scan="(code) => submitCode(activeField, code.trim())"
+      @close="closeCamera"
+    >
+      <ScanResult :result="lastScan" :error="error || scanErrorSummary" />
+    </CameraScanner>
+
     <!-- ไม่ปิดเมื่อคลิกนอกกล่อง: ผู้ใช้ต้องกดตกลง (Enter) หรือ Esc เพื่อรับทราบ -->
     <el-dialog
       v-model="scanError"
@@ -421,6 +449,7 @@ watch(docId, load, { immediate: true })
       align-center
       :close-on-click-modal="false"
       @opened="focusOk"
+      @close="focusScan"
       @closed="focusScan"
     >
       <p class="scan-err-msg" role="alert">{{ scanErrorText }}</p>
@@ -453,6 +482,8 @@ watch(docId, load, { immediate: true })
 .qty { display: flex; align-items: center; gap: 0.5rem; }
 .qty .el-input-number { width: 120px; }
 .scan-row { display: flex; align-items: center; gap: 0.75rem; }
+.scan-panel .scan-row { gap: 0.5rem; }
+.scan-panel .scan-row .el-button { flex: none; width: 52px; margin-left: 0; }
 .scan-row label { flex: 0 0 11rem; font-weight: 600; color: var(--color-heading); }
 .scan-ok { align-self: flex-start; }
 .scan-err-msg { text-align: center; font-size: 1.25rem; font-weight: 600; color: var(--color-danger); }
@@ -476,11 +507,6 @@ watch(docId, load, { immediate: true })
 .field-select { flex: 1 1 9rem; }
 .carton-qty { flex: 1 1 90px; max-width: 140px; }
 .scan-panel .el-input { flex: 1; min-width: 0; }
-.result { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; color: var(--color-success); }
-.result.bad { color: var(--color-danger); }
-.result-code { min-width: 0; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
-.result-count { flex: none; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-.result-count strong { font-size: 1.9rem; line-height: 1.1; color: inherit; }
 
 @media (max-width: 1023px) {
   .page { padding: 1rem; }

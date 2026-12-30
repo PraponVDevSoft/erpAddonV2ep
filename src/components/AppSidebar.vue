@@ -3,8 +3,11 @@ import { RouterLink, useRoute } from 'vue-router'
 import SidebarMenuItem from './SidebarMenuItem.vue'
 import LogoWip from './LogoWip.vue'
 import { menu } from '@/menu'
+import { cameraButton } from '@/settings.js'
+import { TOUCH, useMediaQuery } from '@/useMediaQuery.js'
 
 const route = useRoute()
+const touch = useMediaQuery(TOUCH)
 </script>
 
 <template>
@@ -21,6 +24,10 @@ const route = useRoute()
         </el-menu>
       </nav>
     </el-scrollbar>
+    <label v-if="touch" class="setting">
+      แสดงปุ่มกล้อง
+      <el-switch v-model="cameraButton" />
+    </label>
   </div>
 </template>
 
@@ -56,6 +63,14 @@ const route = useRoute()
 .nav {
   flex: 1;
   min-height: 0;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--sidebar-border);
 }
 
 .menu {
