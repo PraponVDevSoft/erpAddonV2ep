@@ -23,12 +23,12 @@ const scanFields = [
 const columns = [
   { prop: 'line', label: 'Line', width: 65, format: (v) => fmt(v, 0) },
   { prop: 'upc', label: 'UPC/EAN', width: 140 },
-  { prop: 'productvalue', label: 'รหัสสินค้า', width: 120 },
-  { prop: 'productname', label: 'ชื่อสินค้า', width: 200 },
+  { prop: 'productvalue', role: 'code', label: 'รหัสสินค้า', width: 120 },
+  { prop: 'productname', role: 'name', label: 'ชื่อสินค้า', width: 200 },
   { prop: 'lot', label: 'Lot', width: 110 },
   { prop: 'qtyentered', label: 'จำนวนตามหน่วยขาย', num: true, format: fmt },
-  { prop: 'movementqty', label: 'จำนวนหน่วยจัดเก็บ', num: true, format: fmt },
-  { prop: 'qtycount', label: 'Scan', width: 80, num: true, format: fmt, fixed: 'right' }
+  { prop: 'movementqty', role: 'target', label: 'จำนวนหน่วยจัดเก็บ', num: true, format: fmt },
+  { prop: 'qtycount', role: 'count', label: 'Scan', width: 80, num: true, format: fmt, fixed: 'right' }
 ]
 
 async function scan(l, qty) {
@@ -53,5 +53,7 @@ async function scan(l, qty) {
     :columns="columns"
     :scan-fields="scanFields"
     :scan="scan"
+    count-key="qtycount"
+    target-key="movementqty"
   />
 </template>

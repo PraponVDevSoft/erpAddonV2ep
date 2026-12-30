@@ -23,6 +23,7 @@
   --color-danger: #d92d3a;
   --color-success: #137a52;
   --color-warning: #d98a0b;
+  --color-hit: #fff6d6; /* แถวที่สแกนเจอล่าสุด */
 
   /* shape */
   --radius: 10px;
@@ -39,6 +40,14 @@
 @media (max-width: 767px) {
   :root {
     --card-padding: 16px;
+  }
+}
+
+/* จอสัมผัส: ช่องและปุ่มสูงพอสำหรับนิ้ว */
+@media (pointer: coarse), (max-width: 1023px) {
+  :root {
+    --field-height: 44px;
+    --field-height-large: 52px;
   }
 }
 

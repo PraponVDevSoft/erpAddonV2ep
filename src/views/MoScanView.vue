@@ -37,12 +37,12 @@ const scanFields = [
 const pin = (n) => (props.counter === n ? 'right' : false)
 const columns = [
   { prop: 'line', label: 'Line', width: 65, format: (v) => fmt(v, 0) },
-  { prop: 'ProductValue', label: 'รหัส', width: 120 },
-  { prop: 'ProductName', label: 'ชื่อ', width: 200 },
+  { prop: 'ProductValue', role: 'code', label: 'รหัส', width: 120 },
+  { prop: 'ProductName', role: 'name', label: 'ชื่อ', width: 200 },
   { prop: 'qtybom', label: 'จำนวน/BOM', num: true, format: (v) => fmt(v, 4) },
   { prop: 'qtyentered', label: 'จำนวน', width: 90, num: true, format: fmt },
-  { prop: 'qtycount1', label: 'SM-Scan', width: 90, num: true, format: fmt, fixed: pin(1) },
-  { prop: 'qtycount2', label: 'IP-Scan', width: 90, num: true, format: fmt, fixed: pin(2) },
+  { prop: 'qtycount1', label: 'SM-Scan', width: 90, num: true, format: fmt, fixed: pin(1), role: props.counter === 1 ? 'count' : undefined },
+  { prop: 'qtycount2', label: 'IP-Scan', width: 90, num: true, format: fmt, fixed: pin(2), role: props.counter === 2 ? 'count' : undefined },
   { prop: 'UnitName', label: 'หน่วย', width: 80 },
   { prop: 'bom_assembly', label: 'แผนก', width: 100 },
   { prop: 'description', label: 'รายละเอียด', width: 160 }
@@ -70,6 +70,7 @@ async function scan(l) {
     :columns="columns"
     :scan-fields="scanFields"
     :scan="scan"
+    :count-key="`qtycount${counter}`"
     :carton="false"
     not-found-text="Barcode ผิดพลาดกรุณาตรวจสอบ"
     :beeps="3"

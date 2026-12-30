@@ -32,8 +32,8 @@ const scanFields = isMo
 const columns = [
   { prop: 'line', label: 'Line', width: 65, format: (v) => fmt(v, 0) },
   { prop: 'upc', label: 'UPC/EAN', width: 140 },
-  { prop: 'productvalue', label: 'รหัสสินค้า', width: 120 },
-  { prop: 'productname', label: 'ชื่อสินค้า', width: 200 },
+  { prop: 'productvalue', role: 'code', label: 'รหัสสินค้า', width: 120 },
+  { prop: 'productname', role: 'name', label: 'ชื่อสินค้า', width: 200 },
   ...(isMo
     ? [
         { prop: 'id_atsi', label: 'ID/Part' },
@@ -45,8 +45,8 @@ const columns = [
         { prop: 'locator', label: 'จาก Locator' },
         { prop: 'locatorto', label: 'ไป Locator' }
       ]),
-  { prop: 'movementqty', label: 'จำนวน', width: 90, num: true, format: fmt },
-  { prop: 'scancount1', label: isMo ? 'Scan/Count' : 'Scan', width: 100, num: true, format: fmt, fixed: 'right' }
+  { prop: 'movementqty', role: 'target', label: 'จำนวน', width: 90, num: true, format: fmt },
+  { prop: 'scancount1', role: 'count', label: isMo ? 'Scan/Count' : 'Scan', width: 100, num: true, format: fmt, fixed: 'right' }
 ]
 
 const get = (id) => getMovement(id, props.src)
@@ -72,5 +72,7 @@ async function scan(l, qty) {
     :columns="columns"
     :scan-fields="scanFields"
     :scan="scan"
+    count-key="scancount1"
+    target-key="movementqty"
   />
 </template>

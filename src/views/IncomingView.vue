@@ -27,17 +27,17 @@ const scanFields = [
 const columns = [
   { prop: 'line', label: 'Line', width: 65, format: line },
   { prop: 'upc', label: 'UPC/EAN', width: 140 },
-  { prop: 'productvalue', label: 'รหัสสินค้า', width: 120 },
+  { prop: 'productvalue', role: 'code', label: 'รหัสสินค้า', width: 120 },
   { prop: 'upc_bp', label: 'UPC/EAN ของผู้จำหน่าย', width: 140 },
   { prop: 'vendorproductno', label: 'รหัสสินค้าของผู้จำหน่าย', width: 130 },
   { prop: 'brand', label: 'Brand', width: 100 },
   { prop: 'partno', label: 'Part No', width: 110 },
-  { prop: 'productname', label: 'ชื่อสินค้า', width: 200 },
+  { prop: 'productname', role: 'name', label: 'ชื่อสินค้า', width: 200 },
   { prop: 'lot', label: 'Lot', width: 110 },
   { prop: 'id_atsi', label: 'ID <Attr>', width: 110 },
   { prop: 'qtyentered', label: 'จำนวนตามหน่วยซื้อ', num: true, format: fmt },
-  { prop: 'movementqty', label: 'จำนวนหน่วยจัดเก็บ', num: true, format: fmt },
-  { prop: 'qtycount', label: 'Scan', width: 80, num: true, format: fmt, fixed: 'right' }
+  { prop: 'movementqty', role: 'target', label: 'จำนวนหน่วยจัดเก็บ', num: true, format: fmt },
+  { prop: 'qtycount', role: 'count', label: 'Scan', width: 80, num: true, format: fmt, fixed: 'right' }
 ]
 
 // รายการใน PO ที่ใบรับอ้างอิง (อ่านอย่างเดียว)
@@ -49,8 +49,8 @@ const poTab = {
   columns: [
     { prop: 'line', label: 'Line', width: 65, format: line },
     { prop: 'upc', label: 'UPC/EAN', width: 140 },
-    { prop: 'productvalue', label: 'รหัสสินค้า', width: 120 },
-    { prop: 'productname', label: 'ชื่อสินค้า', width: 200 },
+    { prop: 'productvalue', role: 'code', label: 'รหัสสินค้า', width: 120 },
+    { prop: 'productname', role: 'name', label: 'ชื่อสินค้า', width: 200 },
     { prop: 'attributevalue', label: 'Brand/Part No', width: 130 },
     { prop: 'qtyentered', label: 'จำนวนตามหน่วยซื้อ', num: true, format: fmt },
     { prop: 'qtyordered', label: 'จำนวนตามหน่วยจัดเก็บ', num: true, format: fmt },
@@ -81,6 +81,8 @@ async function scan(l, qty) {
     :extra-tab="poTab"
     :scan-fields="scanFields"
     :scan="scan"
+    count-key="qtycount"
+    target-key="movementqty"
     :auto-focus="false"
   />
 </template>

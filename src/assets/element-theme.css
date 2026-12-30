@@ -77,3 +77,11 @@
 
 /* กล่องแจ้งเตือน */
 .el-dialog { --el-dialog-border-radius: var(--radius-card); --el-dialog-padding-primary: var(--card-padding); }
+
+/* จอสัมผัส: ตัวอักษรในช่องต้องไม่ต่ำกว่า 16px ไม่งั้น iPhone/iPad จะซูมหน้าเองเมื่อแตะช่อง */
+@media (pointer: coarse), (max-width: 1023px) {
+  .el-input__inner,
+  .el-select__wrapper,
+  .el-button { font-size: 16px; }
+  .el-radio { height: var(--field-height); }
+}

@@ -1,13 +1,15 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
-import { Search } from '@element-plus/icons-vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowDown, ArrowLeft, ArrowUp, EditPen, Search } from '@element-plus/icons-vue'
 import PageHeader from './PageHeader.vue'
 import LineTable from './LineTable.vue'
 import { beepWarning } from '@/scanBeep.js'
-import { statusText, statusType } from '@/format.js'
-import { useMediaQuery } from '@/useMediaQuery.js'
+import { fmt, statusText, statusType } from '@/format.js'
+import { COMPACT, PHONE, TOUCH, useMediaQuery } from '@/useMediaQuery.js'
 
 // โครงกลางของหน้าสแกนทุกหน้า: รายการเอกสาร (ซ้าย) + รายละเอียด/ช่องสแกน/ตาราง (ขวา)
+// จอเล็ก (มือถือ/แท็บเล็ตแนวตั้ง) แสดงทีละส่วน: เลือกเอกสาร -> หน้าสแกน
 // แต่ละหน้าใน views/ ส่งเฉพาะส่วนที่ต่างกันเข้ามาเป็น props
 const props = defineProps({
   title: { type: String, required: true },
@@ -31,23 +33,37 @@ const props = defineProps({
 
   scanFields: { type: Array, required: true }, // [{ key: คอลัมน์ที่ใช้ค้นหา, label, placeholder }]
   scan: { type: Function, required: true }, // (line, qty) => บันทึกและอัปเดตจำนวนใน line
+  countKey: { type: String, required: true }, // คอลัมน์ยอดสแกนใน line
+  targetKey: { type: String, default: '' }, // คอลัมน์จำนวนที่ต้องครบ (ไม่มี = แสดงเฉพาะยอด)
   carton: { type: Boolean, default: true }, // เลือกสแกนแบบ Carton ได้หรือไม่
-  autoFocus: { type: Boolean, default: true }, // โฟกัสช่องสแกนทันทีที่เปิดเอกสาร
+  autoFocus: { type: Boolean, default: true }, // โฟกัสช่องสแกนทันทีที่เปิดเอกสาร (จอสัมผัสโฟกัสเสมอ)
   notFoundText: { type: String, default: 'ค้นหา barcode ไม่เจอ' },
   beeps: { type: Number, default: 2 }
 })
 
 const q = ref('')
 const rows = ref([])
-const selected = ref(null)
 const detail = ref(null)
 const loadingList = ref(false)
 const loadingDetail = ref(false)
 const error = ref('')
 const tab = ref('lines')
 
-const narrow = useMediaQuery('(max-width: 700px)')
-const descColumns = computed(() => (narrow.value ? 1 : props.headerColumns))
+const compact = useMediaQuery(COMPACT)
+const phone = useMediaQuery(PHONE)
+const coarse = useMediaQuery(TOUCH)
+const touch = computed(() => compact.value || coarse.value) // ใช้แผงสแกนแบบจอสัมผัส
+const descColumns = computed(() => (phone.value ? 2 : props.headerColumns))
+const showHeader = ref(false) // จอเล็กพับหัวเอกสารไว้
+
+// เอกสารที่เปิดอยู่เก็บใน URL (?doc=) ปุ่มย้อนกลับของเครื่องจึงพากลับมาที่รายการได้
+const route = useRoute()
+const router = useRouter()
+const docId = computed(() => route.query.doc ?? null)
+const isOpen = (r) => String(r[props.idKey]) === docId.value
+const showList = computed(() => !compact.value || !docId.value)
+const showDetail = computed(() => !compact.value || !!docId.value)
+let listScroll = 0
 
 async function search() {
   error.value = ''
@@ -61,42 +77,69 @@ async function search() {
   }
 }
 
-async function select(r) {
-  const id = r[props.idKey]
-  selected.value = id
+function select(r) {
+  if (isOpen(r)) return load(docId.value) // แตะใบเดิม = โหลดใหม่
+  listScroll = window.scrollY
+  const to = { query: { doc: String(r[props.idKey]) } }
+  return compact.value ? router.push(to) : router.replace(to)
+}
+
+function backToList() {
+  // เปิดมาจากรายการ: ย้อนประวัติจริง / เปิดจากลิงก์ตรง: ไม่มีรายการให้ย้อน
+  if (window.history.state?.back === route.path) router.back()
+  else router.replace({ query: {} })
+}
+
+async function load(id) {
   error.value = ''
   detail.value = null
   hitId.value = null
-  lastScan.value = ''
+  lastScan.value = null
   scanError.value = false
-  loadingDetail.value = true
+  showHeader.value = false
+  if (touch.value) tab.value = 'lines' // จอสัมผัส: เปิดใบใหม่แล้วพร้อมสแกนทันที
+  loadingDetail.value = !!id
+  if (compact.value) nextTick(() => window.scrollTo(0, id ? 0 : listScroll))
+  if (!id) return
   try {
     const data = await props.get(id)
-    if (selected.value === id) detail.value = data // ผู้ใช้อาจเลือกใบอื่นไปแล้วระหว่างรอ
+    if (docId.value === id) detail.value = data // ผู้ใช้อาจเลือกใบอื่นไปแล้วระหว่างรอ
   } catch (e) {
-    if (selected.value === id) error.value = e.message
+    if (docId.value === id) error.value = e.message
   } finally {
-    if (selected.value === id) {
+    if (docId.value === id) {
       loadingDetail.value = false
-      if (props.autoFocus) focusScan()
+      if (props.autoFocus || touch.value) focusScan()
     }
   }
 }
 
 // ---- scan barcode: เครื่องสแกนส่งข้อความเหมือนคีย์บอร์ดแล้วปิดท้ายด้วย Enter
 //      ค้นหาในรายการที่โหลดมาแล้ว ไม่ query ฐานข้อมูลซ้ำ ----
-const scanInputs = ref([])
+const scanInputs = ref([]) // PC: ช่องสแกนแยกตามคอลัมน์
+const touchInput = ref(null) // จอสัมผัส: ช่องเดียว เลือกคอลัมน์จาก activeField
+const activeField = ref(props.scanFields[0].key)
+const ready = ref(false) // ช่องสแกนโฟกัสอยู่ = รับข้อมูลจากเครื่องสแกนได้
+// จอสัมผัส: ปิดแป้นพิมพ์บนจอไว้ (inputmode=none) เครื่องสแกนยังส่งข้อความเข้าช่องได้ตามปกติ
+const keyboard = ref(false)
 const lineTable = ref(null)
 const okButton = ref(null)
 const scanMode = ref('item') // 'item' = สแกนที่กล่องสินค้า, 'carton' = สแกนที่กล่องบรรจุ/Carton
 const cartonQty = ref(10)
 const scanValues = reactive(Object.fromEntries(props.scanFields.map((f) => [f.key, ''])))
 const hitId = ref(null)
-const lastScan = ref('')
+const lastScan = ref(null) // { code, qty, carton, count, target }
 const scanError = ref(false)
 const scanErrorText = ref('')
 
-const focusScan = () => nextTick(() => scanInputs.value[0]?.focus())
+const focusScan = () =>
+  nextTick(() => (touch.value ? touchInput.value : scanInputs.value[0])?.focus())
+
+async function toggleKeyboard() {
+  keyboard.value = !keyboard.value
+  touchInput.value?.blur() // ต้องโฟกัสใหม่ เบราว์เซอร์จึงจะเปิด/ปิดแป้นพิมพ์ตาม inputmode
+  await focusScan()
+}
 const focusOk = () => okButton.value?.ref?.focus()
 
 async function showScanError(text) {
@@ -111,7 +154,7 @@ async function onScan(field) {
   const code = scanValues[field].trim()
   scanValues[field] = ''
   if (scanError.value) return // ต้องปิด popup เตือนก่อนจึงสแกนต่อได้
-  lastScan.value = ''
+  lastScan.value = null
   if (!code || !detail.value) return
 
   // จำนวนต่อการสแกน 1 ครั้ง: กล่องสินค้า = 1, Carton = ตัวเลขที่กรอก
@@ -137,7 +180,13 @@ async function onScan(field) {
   try {
     // บวกจำนวนที่ฐานข้อมูล แล้วใช้ค่าที่ส่งกลับมาแสดง
     await props.scan(found, qty)
-    lastScan.value = `พบ ${found.productvalue ?? code} · ${isCarton ? 'Carton' : 'กล่องสินค้า'} (+${qty})`
+    lastScan.value = {
+      code: found.productvalue ?? found.ProductValue ?? code,
+      qty,
+      carton: isCarton,
+      count: Number(found[props.countKey] ?? 0),
+      target: props.targetKey && found[props.targetKey] != null ? Number(found[props.targetKey]) : null
+    }
   } catch (e) {
     // 409 = server ไม่บวกให้ เช่น สแกนเกินจำนวนที่จัดส่ง: แสดง popup + เสียงเตือน
     if (e.status === 409) await showScanError(e.message)
@@ -149,16 +198,34 @@ async function onScan(field) {
 }
 
 onMounted(search)
+watch(docId, load, { immediate: true })
 </script>
 
 <template>
   <main class="page">
-    <PageHeader :title="title" :breadcrumb="group ? [group] : []" />
+    <PageHeader v-if="showList" :title="title" :breadcrumb="group ? [group] : []" />
 
-    <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="error" />
+    <div v-if="compact && docId" class="doc-bar">
+      <el-button :icon="ArrowLeft" aria-label="กลับไปรายการ" @click="backToList" />
+      <div class="doc-bar-text">
+        <div class="muted">{{ title }}</div>
+        <strong v-if="detail">{{ detail.header.documentno }}</strong>
+      </div>
+      <el-button
+        v-if="detail"
+        :icon="showHeader ? ArrowUp : ArrowDown"
+        :aria-expanded="showHeader"
+        @click="showHeader = !showHeader"
+      >
+        รายละเอียด
+      </el-button>
+    </div>
+
+    <!-- จอสัมผัสที่เปิดเอกสารอยู่ แสดง error ในแผงสแกนที่ตรึงไว้แทน -->
+    <el-alert v-if="error && !(touch && detail)" :title="error" type="error" show-icon :closable="false" class="error" />
 
     <div class="grid">
-      <el-card shadow="never">
+      <el-card v-show="showList" shadow="never">
         <form class="search" @submit.prevent="search">
           <el-input v-model="q" :placeholder="searchPlaceholder" clearable />
           <el-button type="primary" native-type="submit" :icon="Search">ค้นหา</el-button>
@@ -170,7 +237,7 @@ onMounted(search)
             :key="r[idKey]"
             type="button"
             class="doc"
-            :class="{ active: r[idKey] === selected }"
+            :class="{ active: isOpen(r) }"
             @click="select(r)"
           >
             <span class="doc-top">
@@ -184,21 +251,100 @@ onMounted(search)
         </div>
       </el-card>
 
-      <el-card v-loading="loadingDetail" shadow="never" class="detail">
+      <el-card
+        v-show="showDetail"
+        v-loading="loadingDetail"
+        shadow="never"
+        class="detail"
+        :class="{ touch }"
+      >
         <el-empty v-if="!detail" :description="loadingDetail ? 'กำลังโหลด…' : selectHint" />
         <template v-else>
-          <el-descriptions :column="descColumns" direction="vertical" border size="small">
+          <el-descriptions
+            v-if="!compact || showHeader"
+            :column="descColumns"
+            direction="vertical"
+            border
+            size="small"
+          >
             <el-descriptions-item
               v-for="f in headerFields"
               :key="f.label"
               :label="f.label"
-              :span="narrow ? 1 : (f.span ?? 1)"
+              :span="Math.min(f.span ?? 1, descColumns)"
             >
               {{ f.value(detail.header) || '-' }}
             </el-descriptions-item>
           </el-descriptions>
 
-          <div v-show="tab === 'lines'" class="scan">
+          <div v-if="touch" v-show="tab === 'lines'" class="scan-panel">
+            <div v-if="carton || scanFields.length > 1" class="scan-options">
+              <el-select
+                v-if="scanFields.length > 1"
+                v-model="activeField"
+                aria-label="ค้นหาจาก"
+                class="field-select"
+                @change="focusScan"
+              >
+                <el-option v-for="f in scanFields" :key="f.key" :value="f.key" :label="f.label" />
+              </el-select>
+              <template v-if="carton">
+                <el-radio-group v-model="scanMode" size="large" @change="focusScan">
+                  <el-radio-button value="item">กล่องสินค้า</el-radio-button>
+                  <el-radio-button value="carton">Carton</el-radio-button>
+                </el-radio-group>
+                <el-input-number
+                  v-if="scanMode === 'carton'"
+                  v-model="cartonQty"
+                  :min="1"
+                  :precision="0"
+                  controls-position="right"
+                  aria-label="จำนวนต่อ Carton"
+                  class="carton-qty"
+                />
+              </template>
+            </div>
+            <form class="scan-row" @submit.prevent="onScan(activeField)">
+              <el-input
+                id="scan-input-0"
+                ref="touchInput"
+                v-model="scanValues[activeField]"
+                size="large"
+                autocomplete="off"
+                autocapitalize="off"
+                enterkeyhint="search"
+                aria-label="ช่องสแกนบาร์โค้ด"
+                :inputmode="keyboard ? 'text' : 'none'"
+                :placeholder="ready ? 'พร้อมสแกน…' : 'แตะที่นี่เพื่อเริ่มสแกน'"
+                @focus="ready = true"
+                @blur="ready = false"
+              />
+              <el-button
+                size="large"
+                :type="keyboard ? 'primary' : 'default'"
+                :icon="EditPen"
+                :aria-pressed="keyboard"
+                aria-label="พิมพ์รหัสเอง"
+                @click="toggleKeyboard"
+              />
+            </form>
+            <p v-if="error" class="result bad" role="alert">{{ error }}</p>
+            <p
+              v-else-if="lastScan"
+              class="result scan-ok"
+              :class="{ bad: lastScan.target != null && lastScan.count > lastScan.target }"
+              role="status"
+            >
+              <span class="result-code">{{ lastScan.code }}</span>
+              <span class="result-count">
+                <strong>{{ fmt(lastScan.count) }}</strong>
+                <template v-if="lastScan.target != null"> / {{ fmt(lastScan.target) }}</template>
+                <small> (+{{ lastScan.qty }})</small>
+              </span>
+            </p>
+          </div>
+
+          <div v-else v-show="tab === 'lines'" class="scan">
             <div v-if="carton" class="modes">
               <strong>รูปแบบการสแกน</strong>
               <el-radio-group v-model="scanMode" @change="focusScan">
@@ -233,7 +379,9 @@ onMounted(search)
                 :placeholder="f.placeholder"
               />
             </form>
-            <el-text v-if="lastScan" type="success" class="scan-ok">{{ lastScan }}</el-text>
+            <el-text v-if="lastScan" type="success" class="scan-ok">
+              พบ {{ lastScan.code }} · {{ lastScan.carton ? 'Carton' : 'กล่องสินค้า' }} (+{{ lastScan.qty }})
+            </el-text>
           </div>
 
           <el-tabs v-model="tab" class="tabs">
@@ -244,6 +392,7 @@ onMounted(search)
                 :columns="columns"
                 :row-key="lineKey"
                 :hit-id="hitId"
+                :cards="phone"
               />
             </el-tab-pane>
             <el-tab-pane
@@ -256,6 +405,7 @@ onMounted(search)
                 :columns="extraTab.columns"
                 :row-key="extraTab.rowKey"
                 :empty-text="extraTab.emptyText(detail)"
+                :cards="phone"
               />
             </el-tab-pane>
           </el-tabs>
@@ -308,12 +458,33 @@ onMounted(search)
 .scan-err-msg { text-align: center; font-size: 1.25rem; font-weight: 600; color: var(--color-danger); }
 .tabs { margin-top: 1rem; }
 
-@media (max-width: 1023px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
-  .docs { max-height: 16rem; }
+.doc-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.doc-bar-text { flex: 1; min-width: 0; line-height: 1.35; }
+.doc-bar-text strong { font-size: 1.15rem; }
+
+/* แผงสแกนของจอสัมผัส: ตรึงไว้บนสุดระหว่างเลื่อนดูรายการ
+   (el-card และ el-card__body ตั้ง overflow ไว้ ต้องคืนเป็น visible ไม่งั้น sticky ไม่ทำงาน) */
+.detail.touch,
+.detail.touch > :deep(.el-card__body) { overflow: visible; }
+.scan-panel {
+  position: sticky; top: 0; z-index: 10; display: flex; flex-direction: column; gap: 0.6rem;
+  margin: 0 calc(var(--card-padding) * -1); padding: 0.75rem var(--card-padding);
+  background: var(--color-background-soft); border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
-@media (max-width: 700px) {
-  .scan-row { flex-direction: column; align-items: stretch; gap: 0.25rem; }
-  .scan-row label { flex: none; }
+.scan-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.field-select { flex: 1 1 9rem; }
+.carton-qty { flex: 1 1 90px; max-width: 140px; }
+.scan-panel .el-input { flex: 1; min-width: 0; }
+.result { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; color: var(--color-success); }
+.result.bad { color: var(--color-danger); }
+.result-code { min-width: 0; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.result-count { flex: none; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.result-count strong { font-size: 1.9rem; line-height: 1.1; color: inherit; }
+
+@media (max-width: 1023px) {
+  .page { padding: 1rem; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .docs { max-height: none; }
 }
 </style>
