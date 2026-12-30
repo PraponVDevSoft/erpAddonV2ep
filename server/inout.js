@@ -49,7 +49,8 @@ inoutRouter.get('/:id', async (req, res, next) => {
 
 // POST /api/inout/lines/:lineId/scan  body: { qty }  -> m_inoutline.qtycount + qty
 // qty = 1 (สแกนที่กล่องสินค้า) หรือจำนวนต่อ Carton (สแกนที่กล่องบรรจุ)
-// เขียนเฉพาะแถวที่ระบุด้วย m_inoutline_id
+// เขียนเฉพาะแถวที่ระบุด้วย m_inoutline_id และต้องเป็นบรรทัดของใบส่งสินค้า (issotrx = 'Y') เท่านั้น
+// เพราะ m_inoutline ใช้ร่วมกับใบรับสินค้า (ดู incoming.js)
 const MAX_QTY = 100000
 inoutRouter.post('/lines/:lineId/scan', async (req, res, next) => {
   try {
@@ -68,13 +69,19 @@ inoutRouter.post('/lines/:lineId/scan', async (req, res, next) => {
             SET qtycount = coalesce(qtycount, 0) + $2
           WHERE m_inoutline_id = $1
             AND (movementqty IS NULL OR coalesce(qtycount, 0) + $2 <= movementqty)
+            AND EXISTS (SELECT 1 FROM m_inout io
+                         WHERE io.m_inout_id = m_inoutline.m_inout_id AND io.issotrx = 'Y')
         RETURNING m_inoutline_id, qtycount`,
         [lineId, qty]
       )
       if (rows[0]) return { row: rows[0] }
-      // ไม่ถูกอัปเดต: ไม่พบแถว หรือจะเกินจำนวนที่จัดส่ง
+      // ไม่ถูกอัปเดต: ไม่พบแถว/ไม่ใช่ใบส่งสินค้า หรือจะเกินจำนวนที่จัดส่ง
       const cur = await client.query(
-        'SELECT coalesce(qtycount, 0) AS qtycount, movementqty FROM m_inoutline WHERE m_inoutline_id = $1',
+        `SELECT coalesce(qtycount, 0) AS qtycount, movementqty
+           FROM m_inoutline
+          WHERE m_inoutline_id = $1
+            AND EXISTS (SELECT 1 FROM m_inout io
+                         WHERE io.m_inout_id = m_inoutline.m_inout_id AND io.issotrx = 'Y')`,
         [lineId]
       )
       return { current: cur.rows[0] }

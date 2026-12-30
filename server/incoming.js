@@ -54,7 +54,8 @@ incomingRouter.get('/:id', async (req, res, next) => {
 
 // POST /api/incoming/lines/:lineId/scan  body: { qty }  -> m_inoutline.qtycount + qty
 // qty = 1 (สแกนที่กล่องสินค้า) หรือจำนวนต่อ Carton (สแกนที่กล่องบรรจุ)
-// เขียนเฉพาะแถวที่ระบุด้วย m_inoutline_id
+// เขียนเฉพาะแถวที่ระบุด้วย m_inoutline_id และต้องเป็นบรรทัดของใบรับ (issotrx = 'N') เท่านั้น
+// เพราะ m_inoutline ใช้ร่วมกับใบส่งสินค้า ซึ่งต้องผ่านการกันสแกนเกินใน inout.js
 const MAX_QTY = 100000
 incomingRouter.post('/lines/:lineId/scan', async (req, res, next) => {
   try {
@@ -71,6 +72,8 @@ incomingRouter.post('/lines/:lineId/scan', async (req, res, next) => {
         `UPDATE m_inoutline
             SET qtycount = coalesce(qtycount, 0) + $2
           WHERE m_inoutline_id = $1
+            AND EXISTS (SELECT 1 FROM m_inout io
+                         WHERE io.m_inout_id = m_inoutline.m_inout_id AND io.issotrx = 'N')
         RETURNING m_inoutline_id, qtycount`,
         [lineId, qty]
       )
